@@ -1,0 +1,208 @@
+/* Custom CSS for Django Project */
+
+/* Color Palette Variables */
+:root {
+    --jet: #3c3744;
+    --duke-blue: #090c9b;
+    --byzantine-blue: #3d52d5;
+    --powder-blue: #b4c5e4;
+    --ivory: #fbfff1;
+}
+
+/* General Styles */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    line-height: 1.6;
+    background-color: var(--ivory);
+    color: var(--jet);
+}
+
+/* Navigation */
+.navbar-brand {
+    font-weight: bold;
+    font-size: 1.5rem;
+}
+
+.navbar-dark {
+    background-color: var(--jet) !important;
+}
+
+.navbar-dark .navbar-brand,
+.navbar-dark .navbar-nav .nav-link {
+    color: var(--ivory) !important;
+}
+
+.navbar-dark .navbar-nav .nav-link:hover {
+    color: var(--powder-blue) !important;
+}
+
+/* Jumbotron */
+.jumbotron {
+    background: linear-gradient(135deg, var(--duke-blue) 0%, var(--byzantine-blue) 50%, var(--powder-blue) 100%);
+    color: var(--ivory);
+    border: none;
+}
+
+.jumbotron h1 {
+    font-weight: 300;
+    margin-bottom: 1rem;
+}
+
+.jumbotron .btn {
+    margin-top: 1rem;
+}
+
+/* Cards */
+.card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    border: 1px solid var(--powder-blue);
+    box-shadow: 0 2px 4px rgba(60, 55, 68, 0.1);
+    margin-bottom: 2rem;
+    background-color: var(--ivory);
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 8px rgba(60, 55, 68, 0.15);
+    border-color: var(--byzantine-blue);
+}
+
+.card-title {
+    color: var(--jet);
+    font-weight: 600;
+}
+
+.card-text {
+    color: var(--jet);
+}
+
+/* Buttons */
+.btn {
+    border-radius: 25px;
+    padding: 0.5rem 1.5rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-primary {
+    background: linear-gradient(45deg, var(--duke-blue), var(--byzantine-blue));
+    border: none;
+    color: var(--ivory);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(45deg, var(--byzantine-blue), var(--powder-blue));
+    transform: translateY(-2px);
+    color: var(--jet);
+}
+
+.btn-outline-primary {
+    border-color: var(--byzantine-blue);
+    color: var(--byzantine-blue);
+}
+
+.btn-outline-primary:hover {
+    background-color: var(--byzantine-blue);
+    border-color: var(--byzantine-blue);
+    color: var(--ivory);
+}
+
+.btn-lg {
+    background: linear-gradient(45deg, var(--powder-blue), var(--ivory));
+    color: var(--jet);
+    border: 2px solid var(--byzantine-blue);
+}
+
+.btn-lg:hover {
+    background: linear-gradient(45deg, var(--byzantine-blue), var(--duke-blue));
+    color: var(--ivory);
+}
+
+/* Footer */
+footer {
+    margin-top: auto;
+    background-color: var(--jet) !important;
+    color: var(--ivory) !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .jumbotron {
+        padding: 2rem 1rem;
+    }
+    
+    .jumbotron h1 {
+        font-size: 2rem;
+    }
+    
+    .card {
+        margin-bottom: 1rem;
+    }
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.container {
+    animation: fadeIn 0.6s ease-out;
+}
+
+/* Code blocks */
+code {
+    background-color: #f8f9fa;
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+
+/* Alert customization */
+.alert-info {
+    border-left: 4px solid var(--byzantine-blue);
+    border-radius: 0;
+    background-color: var(--powder-blue);
+    color: var(--jet);
+}
+
+/* Additional styling for better color integration */
+h1, h2, h3, h4, h5, h6 {
+    color: var(--jet);
+}
+
+.lead {
+    color: var(--ivory);
+}
+
+.jumbotron .lead {
+    color: var(--ivory);
+}
+
+.jumbotron ul li {
+    color: var(--ivory);
+}
+
+/* Code blocks */
+code {
+    background-color: var(--powder-blue);
+    color: var(--jet);
+    padding: 0.2rem 0.4rem;
+    border-radius: 3px;
+    font-size: 0.9em;
+}
+
+/* Links */
+a {
+    color: var(--byzantine-blue);
+}
+
+a:hover {
+    color: var(--duke-blue);
+}

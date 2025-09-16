@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}About - Django Project{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <h1>About This Project</h1>
+        <p class="lead">This is a basic Django project structure that demonstrates best practices for web development.</p>
+        
+        <h3>Project Structure</h3>
+        <p>This Django project follows the standard structure with the following components:</p>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <h5>Backend Features</h5>
+                <ul>
+                    <li>Django 5.2.6 framework</li>
+                    <li>SQLite database (default)</li>
+                    <li>Admin interface</li>
+                    <li>User authentication system</li>
+                    <li>Template inheritance</li>
+                    <li>Static files handling</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <h5>Frontend Features</h5>
+                <ul>
+                    <li>Bootstrap 5 responsive design</li>
+                    <li>Modern HTML5 structure</li>
+                    <li>CSS and JavaScript organization</li>
+                    <li>Mobile-first approach</li>
+                    <li>Cross-browser compatibility</li>
+                </ul>
+            </div>
+        </div>
+        
+        <h3>Getting Started</h3>
+        <p>To run this project locally:</p>
+        <ol>
+            <li>Activate the virtual environment</li>
+            <li>Install dependencies: <code>pip install -r requirements.txt</code></li>
+            <li>Run migrations: <code>python manage.py migrate</code></li>
+            <li>Start the development server: <code>python manage.py runserver</code></li>
+        </ol>
+        
+        <div class="alert alert-info mt-4">
+            <h5>Next Steps</h5>
+            <p>You can extend this project by:</p>
+            <ul class="mb-0">
+                <li>Adding more apps and models</li>
+                <li>Implementing user registration and login</li>
+                <li>Creating forms and handling user input</li>
+                <li>Adding API endpoints with Django REST Framework</li>
+                <li>Deploying to production</li>
+            </ul>
+        </div>
+        
+        <a href="{% url 'home' %}" class="btn btn-primary">Back to Home</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,423 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}SQL Lab - Django Project{% endblock %}
+
+{% block content %}
+<!-- Load CodeMirror CSS and JS first -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/material.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/sql/sql.min.js"></script>
+
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-database"></i> SQL Lab
+            <small class="text-muted">Interactive SQL Query Interface</small>
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Left Sidebar - Schema Browser -->
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-table"></i> Database Schema
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="accordion" id="schemaAccordion">
+                    {% for table_name, table_info in schema_info.items %}
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="heading{{ forloop.counter }}">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#collapse{{ forloop.counter }}" aria-expanded="false">
+                                <i class="fas fa-table me-2"></i>
+                                {{ table_name }}
+                                <span class="badge bg-secondary ms-auto">{{ table_info.row_count }} rows</span>
+                            </button>
+                        </h2>
+                        <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse" 
+                             data-bs-parent="#schemaAccordion">
+                            <div class="accordion-body p-2">
+                                <div class="d-grid gap-1 mb-2">
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            onclick="insertQuery('SELECT * FROM {{ table_name }} LIMIT 10;')">
+                                        <i class="fas fa-eye"></i> Preview
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" 
+                                            onclick="insertQuery('SELECT COUNT(*) FROM {{ table_name }};')">
+                                        <i class="fas fa-calculator"></i> Count
+                                    </button>
+                                </div>
+                                <small class="text-muted">Columns:</small>
+                                <ul class="list-unstyled small">
+                                    {% for column in table_info.columns %}
+                                    <li class="mb-1">
+                                        <span class="text-primary">{{ column.name }}</span>
+                                        <small class="text-muted">({{ column.type }})</small>
+                                        {% if column.primary_key %}
+                                        <i class="fas fa-key text-warning" title="Primary Key"></i>
+                                        {% endif %}
+                                        {% if column.not_null %}
+                                        <i class="fas fa-exclamation-circle text-danger" title="Not Null"></i>
+                                        {% endif %}
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="p-3 text-center text-muted">
+                        <i class="fas fa-info-circle"></i>
+                        <p>No tables found. Run migrations to create demo data.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="col-md-9">
+        <!-- Query Editor -->
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-code"></i> SQL Query Editor
+                </h5>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearEditor()">
+                        <i class="fas fa-trash"></i> Clear
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="saveQuery()">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="executeQuery()">
+                        <i class="fas fa-play"></i> Execute
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <textarea id="sql-editor" name="sql" rows="8" class="form-control border-0" 
+                          placeholder="Enter your SQL query here...
+Example: SELECT * FROM customers LIMIT 10;"></textarea>
+            </div>
+        </div>
+
+        <!-- Sample Queries -->
+        <div class="card mb-3">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-lightbulb"></i> Sample Queries
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for query in sample_queries %}
+                    <div class="col-md-6 mb-2">
+                        <button class="btn btn-sm btn-outline-info w-100 text-start" 
+                                onclick="loadSampleQuery(`{{ query.sql|escapejs }}`)">
+                            <i class="fas fa-code"></i> {{ query.name }}
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Area -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-table"></i> Query Results
+                </h5>
+                <div id="result-info" class="text-muted small"></div>
+            </div>
+            <div class="card-body">
+                <div id="loading" class="text-center py-4" style="display: none;">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Executing query...</p>
+                </div>
+                
+                <div id="error-message" class="alert alert-danger" style="display: none;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span id="error-text"></span>
+                </div>
+                
+                <div id="success-message" class="alert alert-success" style="display: none;">
+                    <i class="fas fa-check-circle"></i>
+                    <span id="success-text"></span>
+                </div>
+                
+                <div id="results-container" style="display: none;">
+                    <div class="table-responsive">
+                        <table id="results-table" class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr id="results-header"></tr>
+                            </thead>
+                            <tbody id="results-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div id="no-results" class="text-center py-4 text-muted">
+                    <i class="fas fa-search"></i>
+                    <p>Execute a query to see results here</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Save Query Modal -->
+<div class="modal fade" id="saveQueryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Save Query</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="save-query-form">
+                    <div class="mb-3">
+                        <label for="query-name" class="form-label">Query Name</label>
+                        <input type="text" class="form-control" id="query-name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="query-description" class="form-label">Description (optional)</label>
+                        <textarea class="form-control" id="query-description" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="confirmSaveQuery()">Save Query</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+// Global variables
+let editor;
+
+// Utility function to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function insertQuery(sql) {
+    if (editor) {
+        editor.setValue(sql);
+        editor.focus();
+    }
+}
+
+function loadSampleQuery(sql) {
+    if (editor) {
+        editor.setValue(sql);
+        editor.focus();
+    }
+}
+
+function clearEditor() {
+    if (editor) {
+        editor.setValue('');
+        editor.focus();
+    }
+}
+
+function executeQuery() {
+    if (!editor) {
+        showError('Editor not initialized');
+        return;
+    }
+    
+    const sql = editor.getValue().trim();
+    
+    if (!sql) {
+        showError('Please enter a SQL query');
+        return;
+    }
+    
+    // Show loading state
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('error-message').style.display = 'none';
+    document.getElementById('success-message').style.display = 'none';
+    document.getElementById('results-container').style.display = 'none';
+    document.getElementById('no-results').style.display = 'none';
+    
+    // Execute query
+    fetch('{% url "sql_lab:execute_query" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: 'sql=' + encodeURIComponent(sql)
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('loading').style.display = 'none';
+        
+        if (data.success) {
+            showResults(data);
+        } else {
+            showError(data.error);
+        }
+    })
+    .catch(error => {
+        document.getElementById('loading').style.display = 'none';
+        showError('Network error: ' + error.message);
+    });
+}
+
+function showResults(data) {
+    document.getElementById('success-message').style.display = 'block';
+    document.getElementById('success-text').textContent = data.message;
+    document.getElementById('result-info').textContent = 
+        `${data.row_count} rows • ${data.execution_time}s`;
+    
+    if (data.results.length > 0) {
+        // Build table header
+        const header = document.getElementById('results-header');
+        header.innerHTML = '';
+        data.columns.forEach(column => {
+            const th = document.createElement('th');
+            th.textContent = column;
+            header.appendChild(th);
+        });
+        
+        // Build table body
+        const tbody = document.getElementById('results-body');
+        tbody.innerHTML = '';
+        data.results.forEach(row => {
+            const tr = document.createElement('tr');
+            row.forEach(cell => {
+                const td = document.createElement('td');
+                td.textContent = cell !== null ? cell : 'NULL';
+                if (cell === null) {
+                    td.classList.add('text-muted');
+                    td.style.fontStyle = 'italic';
+                }
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+        
+        document.getElementById('results-container').style.display = 'block';
+    } else {
+        document.getElementById('no-results').style.display = 'block';
+        document.getElementById('no-results').innerHTML = 
+            '<i class="fas fa-info-circle"></i><p>Query executed successfully but returned no results</p>';
+    }
+}
+
+function showError(message) {
+    document.getElementById('error-message').style.display = 'block';
+    document.getElementById('error-text').textContent = message;
+}
+
+function saveQuery() {
+    if (!editor) {
+        showError('Editor not initialized');
+        return;
+    }
+    
+    const sql = editor.getValue().trim();
+    
+    if (!sql) {
+        showError('Please enter a SQL query to save');
+        return;
+    }
+    
+    // Show save modal
+    const modal = new bootstrap.Modal(document.getElementById('saveQueryModal'));
+    modal.show();
+}
+
+function confirmSaveQuery() {
+    const name = document.getElementById('query-name').value.trim();
+    const description = document.getElementById('query-description').value.trim();
+    const sql = editor.getValue().trim();
+    
+    if (!name) {
+        alert('Please enter a query name');
+        return;
+    }
+    
+    fetch('{% url "sql_lab:save_query" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            name: name,
+            description: description,
+            sql: sql
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal and show success
+            bootstrap.Modal.getInstance(document.getElementById('saveQueryModal')).hide();
+            document.getElementById('query-name').value = '';
+            document.getElementById('query-description').value = '';
+            
+            // Show success message
+            if (typeof utils !== 'undefined') {
+                utils.showToast(data.message, 'success');
+            } else {
+                alert(data.message);
+            }
+        } else {
+            alert('Error saving query: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('Network error: ' + error.message);
+    });
+}
+
+// Initialize CodeMirror when DOM is ready
+document.addEventListener('DOMContentLoaded', function() {
+    const textarea = document.getElementById('sql-editor');
+    if (textarea) {
+        editor = CodeMirror.fromTextArea(textarea, {
+            lineNumbers: true,
+            mode: 'text/x-sql',
+            theme: 'material',
+            indentWithTabs: true,
+            smartIndent: true,
+            autofocus: true,
+            extraKeys: {
+                'Ctrl-Enter': executeQuery,
+                'Cmd-Enter': executeQuery
+            }
+        });
+
+        // Set editor height
+        editor.setSize(null, 200);
+    }
+});
+</script>
+{% endblock %}
